@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Treadmill Pro" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230ea5e9'/%3E%3Cpath d='M96 44a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm-42 96l22-30 22 8 22-38m-74-8l30-15 22 15 30-8M36 150h108' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>تريد ميل برو — Treadmill Pro (iPhone Duo)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: contain; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-pb { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .safe-pt { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-px {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    .ring-transition { transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease; }
+    .phase-pulse { animation: phasePulse 1.8s ease-in-out infinite; }
+    @keyframes phasePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+
+    /* iPhone Duo unfolded (7.6" inner display) dual-pane optimization */
+    @media (min-width: 680px) {
+      .duo-grid-2 {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: start;
+      }
+      .duo-grid-2.space-y-3 > *,
+      .duo-grid-2.space-y-2\.5 > *,
+      .duo-grid-2.space-y-4 > * {
+        margin-top: 0 !important;
+      }
+      .duo-preview-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+      }
+      .duo-workout-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: center;
+      }
+      .duo-steps-scroll {
+        max-height: 70vh !important;
+      }
+      .duo-ring {
+        width: 16rem !important;
+        height: 16rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div id="app" class="max-w-md md:max-w-5xl mx-auto min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header id="app-header" class="safe-pt safe-px pb-3 border-b border-[var(--border)] bg-[var(--background)] sticky top-0 z-20 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>
+            <path d="M7 20l3-4 3 1 3-5"/>
+            <path d="M6 12l4-2 3 2 4-1"/>
+            <path d="M4 22h16"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight truncate" data-i18n="appTitle">تريد ميل برو</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate" data-i18n="appSubtitle">MERACH T12 · حتى 12 كم/س · ميل 15%</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-lang" onclick="toggleLang()" aria-label="Switch language"
+          class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-bold hover:opacity-90 transition">
+          EN
+        </button>
+        <button id="btn-sound" onclick="toggleSound()" aria-label="Toggle sound"
+          class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium flex items-center gap-1.5 hover:opacity-90 transition">
+          <span id="sound-icon"></span>
+          <span id="sound-label">الصوت</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="flex-1 px-4 py-4 pb-24">
+
+      <!-- VIEW: MODES -->
+      <section id="view-modes" class="space-y-4 fade-in">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 text-center">
+            <div id="stat-workouts" class="text-lg font-bold tabular-nums leading-tight">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="statWorkouts">جلسات مكتملة</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 text-center">
+            <div id="stat-minutes" class="text-lg font-bold tabular-nums leading-tight">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="statMinutes">دقيقة تمرين</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 text-center">
+            <div id="stat-distance" class="text-lg font-bold tabular-nums leading-tight">0.0</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="statDistance">كم تقديري</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button onclick="setFilter('all')" data-filter="all" data-i18n="filterAll" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition">الكل</button>
+          <button onclick="setFilter('advanced')" data-filter="advanced" data-i18n="filterAdvanced" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition">متقدم (HIIT)</button>
+          <button onclick="setFilter('incline')" data-filter="incline" data-i18n="filterIncline" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition">مرتفعات وحرق</button>
+          <button onclick="setFilter('custom')" data-filter="custom" data-i18n="filterCustom" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition">مخصصاتي</button>
+        </div>
+
+        <div id="modes-list" class="space-y-3 duo-grid-2"></div>
+      </section>
+
+      <!-- VIEW: PREVIEW -->
+      <section id="view-preview" class="hidden space-y-4 fade-in">
+        <button onclick="showView('modes')" class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+          <svg class="w-4 h-4 flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span data-i18n="backToModes">رجوع إلى الوضعيات</span>
+        </button>
+
+        <div class="duo-preview-grid space-y-4 md:space-y-0">
+          <div class="space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span id="preview-badge" class="inline-block px-2 py-0.5 rounded-md text-xs font-bold mb-1.5"></span>
+              <h2 id="preview-title" class="text-xl font-bold leading-snug"></h2>
+              <p id="preview-desc" class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed"></p>
+            </div>
+            <button id="preview-delete-btn" onclick="deleteCurrentCustomMode()" data-i18n="deleteBtn" class="hidden px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--error)] hover:opacity-80">حذف</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)]">
+            <div class="text-center">
+              <div id="preview-duration" class="text-base font-bold tabular-nums">--</div>
+              <div class="text-xs text-[var(--muted-foreground)]" data-i18n="duration">المدة</div>
+            </div>
+            <div class="text-center">
+              <div id="preview-peak-speed" class="text-base font-bold tabular-nums" dir="ltr">--</div>
+              <div class="text-xs text-[var(--muted-foreground)]" data-i18n="peakSpeed">أعلى سرعة</div>
+            </div>
+            <div class="text-center">
+              <div id="preview-peak-incline" class="text-base font-bold tabular-nums" dir="ltr">--</div>
+              <div class="text-xs text-[var(--muted-foreground)]" data-i18n="peakIncline">أعلى ميل</div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="text-xs text-[var(--muted-foreground)] mb-1.5" data-i18n="intensityChart">مخطط الشدة (السرعة)</div>
+            <div id="preview-chart" class="h-16 flex items-end gap-0.5 bg-[var(--content)] rounded-xl p-2 border border-[var(--border)]"></div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold" data-i18n="speedAdjustTitle">تعديل السرعة لجهازك</div>
+              <div class="text-xs text-[var(--muted-foreground)]" data-i18n="speedAdjustSub">ارفع أو خفّض كل سرعات الوضعية دفعة واحدة</div>
+            </div>
+            <div id="speed-offset-display" class="text-sm font-bold tabular-nums px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] whitespace-nowrap" dir="ltr">0.0 km/h</div>
+          </div>
+          <div class="flex items-center gap-2" dir="ltr">
+            <button onclick="adjustSpeedOffset(-0.5)" class="flex-1 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold hover:opacity-80 transition">- 0.5</button>
+            <button onclick="resetSpeedOffset()" data-i18n="resetBtn" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--muted-foreground)]">إعادة ضبط</button>
+            <button onclick="adjustSpeedOffset(0.5)" class="flex-1 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold hover:opacity-80 transition">+ 0.5</button>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] gap-2">
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="voiceCueLabel">توجيه صوتي بالكلام (عند توفره في الآيفون)</div>
+            <button id="toggle-voice-btn" type="button" onclick="toggleVoice()" aria-pressed="true"
+              class="w-11 h-6 rounded-full bg-[var(--primary)] p-0.5 transition flex items-center shrink-0">
+              <span id="toggle-voice-thumb" class="w-5 h-5 rounded-full bg-[var(--card)] shadow transition-transform"></span>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="startWorkout()"
+          class="w-full py-4 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-bold shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <span data-i18n="startWorkout">ابدأ الوضعية الآن</span>
+        </button>
+          </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold" data-i18n="workoutSteps">مراحل التمرين</h3>
+            <span id="preview-steps-count" class="text-xs text-[var(--muted-foreground)] tabular-nums"></span>
+          </div>
+          <div id="preview-steps" class="space-y-1.5 max-h-72 duo-steps-scroll overflow-y-auto px-0.5"></div>
+        </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ACTIVE WORKOUT -->
+      <section id="view-workout" class="hidden space-y-4 fade-in">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span id="workout-mode-name" class="text-[var(--muted-foreground)] truncate max-w-[55%]"></span>
+            <span id="workout-step-badge" class="tabular-nums font-bold"></span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="workout-total-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+            <span><span data-i18n="elapsed">المنقضي</span>: <strong id="workout-elapsed" class="text-[var(--foreground)]">00:00</strong></span>
+            <span><span data-i18n="remaining">المتبقي</span>: <strong id="workout-remaining" class="text-[var(--foreground)]">00:00</strong></span>
+          </div>
+        </div>
+
+        <div class="duo-workout-grid space-y-4 md:space-y-0">
+        <div id="phase-card" class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-5 text-center space-y-4 transition-colors">
+          <div class="flex items-center justify-center gap-2">
+            <span id="phase-pill" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+            <span id="round-pill" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--content)] border border-[var(--border)] tabular-nums"></span>
+          </div>
+
+          <div class="relative w-52 h-52 duo-ring mx-auto flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="var(--secondary)" stroke-width="12" />
+              <circle id="timer-ring" class="ring-transition" cx="100" cy="100" r="88" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="552.92" stroke-dashoffset="0" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div id="timer-display" class="text-5xl md:text-6xl font-extrabold tabular-nums tracking-tight leading-none" dir="ltr">00:00</div>
+              <div id="phase-cue" class="text-xs font-medium text-[var(--muted-foreground)] mt-2 px-4 leading-snug"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 text-center">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1" data-i18n="targetSpeed">السرعة المستهدفة</div>
+              <div class="flex items-baseline justify-center gap-1" dir="ltr">
+                <span id="target-speed" class="text-4xl font-extrabold tabular-nums">0.0</span>
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">km/h</span>
+              </div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 text-center">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1" data-i18n="targetIncline">الميل المستهدف</div>
+              <div class="flex items-baseline justify-center gap-1" dir="ltr">
+                <span id="target-incline" class="text-4xl font-extrabold tabular-nums">0</span>
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">%</span>
+              </div>
+            </div>
+          </div>
+
+        <div id="next-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="nextPhase">المرحلة القادمة</div>
+            <div id="next-label" class="text-sm font-bold truncate">—</div>
+          </div>
+          <div id="next-meta" class="text-xs font-bold tabular-nums px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] whitespace-nowrap" dir="ltr">—</div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2.5">
+          <button onclick="prevStep()"
+            class="py-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col items-center justify-center gap-1 text-xs font-semibold active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 6h2v12H8zm3.5 6l8.5 6V6z"/></svg>
+            <span data-i18n="prevBtn">السابق</span>
+          </button>
+
+          <button id="btn-pause" onclick="togglePause()"
+            class="col-span-2 py-3.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center gap-2 text-base font-bold active:scale-95 transition">
+            <span id="pause-icon"></span>
+            <span id="pause-label"></span>
+          </button>
+
+          <button onclick="nextStep()"
+            class="py-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col items-center justify-center gap-1 text-xs font-semibold active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6h2v12h-2zm-1.5 6L4 18V6z"/></svg>
+            <span data-i18n="skipBtn">تخطي</span>
+          </button>
+        </div>
+
+        <button onclick="confirmFinishEarly()" data-i18n="finishEarly"
+          class="w-full py-2.5 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--error)] transition">
+          إنهاء الجلسة والعودة
+        </button>
+        </div>
+        </div>
+      </section>
+
+      <!-- VIEW: COMPLETE -->
+      <section id="view-complete" class="hidden space-y-4 fade-in text-center pt-4">
+        <div class="w-16 h-16 rounded-2xl bg-[var(--success)] text-white flex items-center justify-center mx-auto">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-2xl font-extrabold" data-i18n="completeTitle">كفو! أنهيت الوضعية</h2>
+          <p id="complete-mode-name" class="text-sm text-[var(--muted-foreground)] mt-1"></p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3">
+            <div id="complete-time" class="text-xl font-bold tabular-nums" dir="ltr">00:00</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="time">الوقت</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3">
+            <div id="complete-dist" class="text-xl font-bold tabular-nums" dir="ltr">0.0</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="statDistance">كم تقديري</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3">
+            <div id="complete-kcal" class="text-xl font-bold tabular-nums" dir="ltr">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]" data-i18n="estCalories">سعرة تقديرية</div>
+          </div>
+        </div>
+        <div class="space-y-2 pt-2">
+          <button onclick="showView('modes')" data-i18n="backToModes" class="w-full py-3.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">العودة للوضعيات</button>
+          <button onclick="showView('history')" data-i18n="viewHistory" class="w-full py-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-sm font-semibold">عرض سجل التمارين</button>
+        </div>
+      </section>
+
+      <!-- VIEW: CUSTOM BUILDER -->
+      <section id="view-builder" class="hidden space-y-4 fade-in">
+        <div>
+          <h2 class="text-lg font-bold" data-i18n="builderTitle">إنشاء وضعية مخصصة</h2>
+          <p class="text-xs text-[var(--muted-foreground)]" data-i18n="builderSub">صمّم سرعتك وميلك وعدد الجولات واحفظها في جهازك</p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div>
+            <label for="c-name" class="block text-xs font-semibold text-[var(--muted-foreground)] mb-1" data-i18n="modeNameLabel">اسم الوضعية</label>
+            <input id="c-name" type="text" data-i18n-placeholder="modeNamePlaceholder" placeholder="مثال: تحدي السرعة"
+              class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-medium focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="c-warmup" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="warmupMin">إحماء (دقائق)</label>
+              <input id="c-warmup" type="number" min="0" max="15" value="4" oninput="updateBuilderSummary()"
+                class="w-full px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+            </div>
+            <div>
+              <label for="c-rounds" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="roundsLabel">عدد الجولات</label>
+              <input id="c-rounds" type="number" min="1" max="30" value="8" oninput="updateBuilderSummary()"
+                class="w-full px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+            </div>
+            <div>
+              <label for="c-cooldown" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="cooldownMin">تهدئة (دقائق)</label>
+              <input id="c-cooldown" type="number" min="0" max="15" value="3" oninput="updateBuilderSummary()"
+                class="w-full px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+            <div class="text-xs font-bold text-[var(--error)]" data-i18n="workPhaseTitle">فترة الضغط (السبرنت / الصعود)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="c-work-sec" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="secLabel">المدة (ثانية)</label>
+                <input id="c-work-sec" type="number" min="10" max="600" step="5" value="30" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label for="c-work-speed" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="speedLabel">السرعة km/h</label>
+                <input id="c-work-speed" type="number" min="0.8" max="12" step="0.5" value="11.5" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label for="c-work-incline" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="inclineLabel">الميل %</label>
+                <input id="c-work-incline" type="number" min="0" max="15" step="1" value="4" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+            <div class="text-xs font-bold text-[var(--success)]" data-i18n="restPhaseTitle">فترة الراحة / الاستشفاء</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="c-rest-sec" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="secLabel">المدة (ثانية)</label>
+                <input id="c-rest-sec" type="number" min="10" max="300" step="5" value="60" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label for="c-rest-speed" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="speedLabel">السرعة km/h</label>
+                <input id="c-rest-speed" type="number" min="0" max="12" step="0.5" value="5" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+              <div>
+                <label for="c-rest-incline" class="block text-xs text-[var(--muted-foreground)] mb-1" data-i18n="inclineLabel">الميل %</label>
+                <input id="c-rest-incline" type="number" min="0" max="10" step="0.5" value="1" oninput="updateBuilderSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-bold text-center tabular-nums" dir="ltr" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="text-[var(--muted-foreground)]" data-i18n="totalDurationLabel">المدة الإجمالية للوضعية:</span>
+            <span id="builder-total-time" class="font-bold text-sm tabular-nums">19:00</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="saveCustomMode(false)" data-i18n="saveOnly" class="py-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-sm font-bold hover:opacity-90 transition">حفظ فقط</button>
+            <button onclick="saveCustomMode(true)" data-i18n="saveAndStart" class="py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold hover:opacity-90 transition">حفظ وابدأ الآن</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: HISTORY -->
+      <section id="view-history" class="hidden space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold" data-i18n="historyTitle">سجل التمارين</h2>
+            <p class="text-xs text-[var(--muted-foreground)]" data-i18n="historySub">يُحفظ محلياً على جهازك</p>
+          </div>
+          <button onclick="clearHistory()" data-i18n="clearHistory" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--error)]">مسح السجل</button>
+        </div>
+        <div id="history-list" class="space-y-2.5 duo-grid-2"></div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border)] bg-[var(--card)] safe-pb">
+      <div class="max-w-md md:max-w-5xl mx-auto grid grid-cols-3">
+        <button onclick="showView('modes')" data-nav="modes" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-xs font-semibold transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span data-i18n="navModes">الوضعيات</span>
+        </button>
+        <button onclick="showView('builder')" data-nav="builder" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-xs font-semibold transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span data-i18n="navCustom">مخصص</span>
+        </button>
+        <button onclick="showView('history')" data-nav="history" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-xs font-semibold transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <span data-i18n="navHistory">السجل</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    // ======= I18N =======
+    const I18N = {
+      ar: {
+        appTitle: 'تريد ميل برو',
+        appSubtitle: 'MERACH T12 · 12 كم/س · ميل 15% تلقائي',
+        soundOn: 'الصوت',
+        soundOff: 'صامت',
+        statWorkouts: 'جلسات مكتملة',
+        statMinutes: 'دقيقة تمرين',
+        statDistance: 'كم تقديري',
+        filterAll: 'الكل',
+        filterAdvanced: 'متقدم (HIIT)',
+        filterIncline: 'مرتفعات وحرق',
+        filterCustom: 'مخصصاتي',
+        backToModes: 'رجوع إلى الوضعيات',
+        deleteBtn: 'حذف',
+        duration: 'المدة',
+        peakSpeed: 'أعلى سرعة',
+        peakIncline: 'أعلى ميل',
+        intensityChart: 'مخطط الشدة (السرعة)',
+        speedAdjustTitle: 'تعديل السرعة لجهازك',
+        speedAdjustSub: 'ارفع أو خفّض كل سرعات الوضعية دفعة واحدة',
+        resetBtn: 'إعادة ضبط',
+        voiceCueLabel: 'توجيه صوتي بالكلام (عند توفره في الآيفون)',
+        startWorkout: 'ابدأ الوضعية الآن',
+        workoutSteps: 'مراحل التمرين',
+        elapsed: 'المنقضي',
+        remaining: 'المتبقي',
+        targetSpeed: 'السرعة المستهدفة',
+        targetIncline: 'الميل المستهدف',
+        nextPhase: 'المرحلة القادمة',
+        prevBtn: 'السابق',
+        skipBtn: 'تخطي',
+        pauseBtn: 'إيقاف مؤقت',
+        resumeBtn: 'استمرار',
+        finishEarly: 'إنهاء الجلسة والعودة',
+        completeTitle: 'كفو! أنهيت الوضعية',
+        time: 'الوقت',
+        estCalories: 'سعرة تقديرية',
+        viewHistory: 'عرض سجل التمارين',
+        builderTitle: 'إنشاء وضعية مخصصة',
+        builderSub: 'صمّم سرعتك وميلك وعدد الجولات واحفظها في جهازك',
+        modeNameLabel: 'اسم الوضعية',
+        modeNamePlaceholder: 'مثال: تحدي السرعة',
+        defaultCustomName: 'سبرنتاتي الخاصة',
+        warmupMin: 'إحماء (دقائق)',
+        roundsLabel: 'عدد الجولات',
+        cooldownMin: 'تهدئة (دقائق)',
+        workPhaseTitle: 'فترة الضغط (السبرنت / الصعود)',
+        restPhaseTitle: 'فترة الراحة / الاستشفاء',
+        secLabel: 'المدة (ثانية)',
+        speedLabel: 'السرعة km/h',
+        inclineLabel: 'الميل %',
+        totalDurationLabel: 'المدة الإجمالية للوضعية:',
+        saveOnly: 'حفظ فقط',
+        saveAndStart: 'حفظ وابدأ الآن',
+        historyTitle: 'سجل التمارين',
+        historySub: 'يُحفظ محلياً على جهازك',
+        clearHistory: 'مسح السجل',
+        navModes: 'الوضعيات',
+        navCustom: 'مخصص',
+        navHistory: 'السجل',
+        minUnit: 'دقيقة',
+        kmUnit: 'كم',
+        kcalUnit: 'سعرة',
+        stand: 'وقوف',
+        finishNext: 'النهاية 🎉',
+        lastStep: 'آخر مرحلة',
+        emptyCustomTitle: 'لا توجد وضعيات هنا بعد',
+        emptyCustomDesc: 'أنشئ وضعيتك الخاصة من تبويب «مخصص»',
+        createModeBtn: 'إنشاء وضعية',
+        emptyHistoryTitle: 'السجل فارغ حالياً',
+        emptyHistoryDesc: 'أول ما تنهي تمرين، سيظهر هنا مع الوقت والمسافة والسعرات التقديرية.',
+        phaseOf: (i, n) => `المرحلة ${i} من ${n}`,
+        roundOf: (r, t) => `الجولة ${r} / ${t}`,
+        stepsCount: (n) => `${n} مرحلة`,
+        levelAdvanced: 'متقدم',
+        levelIntermediate: 'متوسط',
+        levelCustom: 'مخصص',
+        voiceFinish: 'أحسنت! أنهيت التمرين بنجاح.',
+        voiceRest: 'توقف للراحة',
+        voiceSpeed: (s) => `سرعة ${s}`,
+        voiceIncline: (inc) => ` وميل ${inc} بالمئة`,
+        speedShort: 'السرعة',
+        inclineShort: 'الميل'
+      },
+      en: {
+        appTitle: 'Treadmill Pro',
+        appSubtitle: 'MERACH T12 · 12 km/h · 15% Auto Incline',
+        soundOn: 'Sound',
+        soundOff: 'Muted',
+        statWorkouts: 'Completed',
+        statMinutes: 'Minutes',
+        statDistance: 'Est. km',
+        filterAll: 'All',
+        filterAdvanced: 'Advanced HIIT',
+        filterIncline: 'Hills & Burn',
+        filterCustom: 'Custom',
+        backToModes: 'Back to modes',
+        deleteBtn: 'Delete',
+        duration: 'Duration',
+        peakSpeed: 'Peak Speed',
+        peakIncline: 'Peak Incline',
+        intensityChart: 'Intensity Profile (Speed)',
+        speedAdjustTitle: 'Adjust speed for your treadmill',
+        speedAdjustSub: 'Raise or lower all target speeds at once',
+        resetBtn: 'Reset',
+        voiceCueLabel: 'Voice coaching cues (when supported on iPhone)',
+        startWorkout: 'Start Workout',
+        workoutSteps: 'Intervals',
+        elapsed: 'Elapsed',
+        remaining: 'Remaining',
+        targetSpeed: 'Target Speed',
+        targetIncline: 'Target Incline',
+        nextPhase: 'Up Next',
+        prevBtn: 'Prev',
+        skipBtn: 'Skip',
+        pauseBtn: 'Pause',
+        resumeBtn: 'Resume',
+        finishEarly: 'End workout & return',
+        completeTitle: 'Great job! Workout done',
+        time: 'Time',
+        estCalories: 'Est. kcal',
+        viewHistory: 'View History',
+        builderTitle: 'Create Custom Mode',
+        builderSub: 'Set your own speed, incline & rounds and save locally',
+        modeNameLabel: 'Mode Name',
+        modeNamePlaceholder: 'e.g. Speed Challenge',
+        defaultCustomName: 'My Custom Sprints',
+        warmupMin: 'Warm-up (min)',
+        roundsLabel: 'Rounds',
+        cooldownMin: 'Cool-down (min)',
+        workPhaseTitle: 'Work Interval (Sprint / Climb)',
+        restPhaseTitle: 'Recovery Interval',
+        secLabel: 'Seconds',
+        speedLabel: 'Speed km/h',
+        inclineLabel: 'Incline %',
+        totalDurationLabel: 'Total workout duration:',
+        saveOnly: 'Save Only',
+        saveAndStart: 'Save & Start',
+        historyTitle: 'Workout History',
+        historySub: 'Saved locally on your device',
+        clearHistory: 'Clear Log',
+        navModes: 'Modes',
+        navCustom: 'Custom',
+        navHistory: 'History',
+        minUnit: 'min',
+        kmUnit: 'km',
+        kcalUnit: 'kcal',
+        stand: 'Stand',
+        finishNext: 'Finish 🎉',
+        lastStep: 'Final interval',
+        emptyCustomTitle: 'No custom modes yet',
+        emptyCustomDesc: 'Create your own preset in the Custom tab',
+        createModeBtn: 'Create Mode',
+        emptyHistoryTitle: 'No workouts logged yet',
+        emptyHistoryDesc: 'Completed sessions will appear here with duration, distance & calories.',
+        phaseOf: (i, n) => `Step ${i} of ${n}`,
+        roundOf: (r, t) => `Round ${r} / ${t}`,
+        stepsCount: (n) => `${n} steps`,
+        levelAdvanced: 'Advanced',
+        levelIntermediate: 'Intermediate',
+        levelCustom: 'Custom',
+        voiceFinish: 'Awesome job! Workout complete.',
+        voiceRest: 'step off to rest',
+        voiceSpeed: (s) => `speed ${s}`,
+        voiceIncline: (inc) => `, incline ${inc} percent`,
+        speedShort: 'Speed',
+        inclineShort: 'Incline'
+      }
+    };
+
+    let lang = localStorage.getItem('treadmill_lang') || 'ar';
+    function t(key, ...args) {
+      const val = I18N[lang][key];
+      return typeof val === 'function' ? val(...args) : (val ?? key);
+    }
+    function pick(obj) {
+      if (typeof obj === 'string') return obj;
+      return obj?.[lang] || obj?.ar || obj?.en || '';
+    }
+
+    // ======= PRESET MODES =======
+    function buildIntervals(warmupMin, rounds, workSec, workSpeed, workIncline, restSec, restSpeed, restIncline, cooldownMin, workLabel, restLabel) {
+      const steps = [];
+      if (warmupMin > 0) {
+        steps.push({
+          type: 'warmup',
+          label: { ar: 'إحماء تدريجي', en: 'Gradual Warm-up' },
+          cue: { ar: 'ابدأ بمشي سريع ثم هرولة خفيفة', en: 'Start with a brisk walk, then easy jog' },
+          sec: warmupMin * 60,
+          speed: Math.max(5.5, Number((workSpeed * 0.5).toFixed(1))),
+          incline: 1
+        });
+      }
+      for (let i = 1; i <= rounds; i++) {
+        steps.push({
+          type: 'work',
+          label: workLabel || { ar: 'سبرنت قوي', en: 'Hard Sprint' },
+          cue: { ar: 'حافظ على ثبات خطواتك ونفسك', en: 'Stay tall and keep a strong rhythm' },
+          sec: workSec,
+          speed: workSpeed,
+          incline: workIncline,
+          round: i,
+          totalRounds: rounds
+        });
+        if (i < rounds) {
+          steps.push({
+            type: 'rest',
+            label: restLabel || { ar: 'راحة / مشي', en: 'Recovery Walk' },
+            cue: { ar: 'التقط أنفاسك واستعد للجولة القادمة', en: 'Catch your breath before the next push' },
+            sec: restSec,
+            speed: restSpeed,
+            incline: restIncline,
+            round: i,
+            totalRounds: rounds
+          });
+        }
+      }
+      if (cooldownMin > 0) {
+        steps.push({
+          type: 'cooldown',
+          label: { ar: 'تهدئة وإبطاء', en: 'Cool-down' },
+          cue: { ar: 'خفف السرعة تدريجياً ونظم تنفسك', en: 'Slow down gradually and regulate breathing' },
+          sec: cooldownMin * 60,
+          speed: 5.0,
+          incline: 0
+        });
+      }
+      return steps;
+    }
+
+    function buildPyramid() {
+      const steps = [
+        { type: 'warmup', label: { ar: 'إحماء', en: 'Warm-up' }, cue: { ar: 'تهيئة المفاصل والتنفس', en: 'Loosen up joints and breathing' }, sec: 240, speed: 6.0, incline: 2 }
+      ];
+      const blocks = [
+        { w: 30, ws: 12.0, wi: 4, r: 30, rs: 5.5, ri: 1 },
+        { w: 45, ws: 11.5, wi: 4, r: 45, rs: 5.5, ri: 1 },
+        { w: 60, ws: 11.0, wi: 5, r: 60, rs: 5.0, ri: 1 },
+        { w: 90, ws: 10.0, wi: 6, r: 90, rs: 5.0, ri: 1 },
+        { w: 60, ws: 11.0, wi: 5, r: 60, rs: 5.0, ri: 1 },
+        { w: 45, ws: 11.5, wi: 4, r: 45, rs: 5.5, ri: 1 },
+        { w: 30, ws: 12.0, wi: 5, r: 0, rs: 0, ri: 0 }
+      ];
+      blocks.forEach((b, idx) => {
+        steps.push({
+          type: 'work',
+          label: { ar: `هرمي ${b.w} ثانية`, en: `Pyramid ${b.w}s` },
+          cue: { ar: 'ارفع الإيقاع بثبات', en: 'Hold a steady strong pace' },
+          sec: b.w, speed: b.ws, incline: b.wi, round: idx + 1, totalRounds: blocks.length
+        });
+        if (b.r > 0) {
+          steps.push({
+            type: 'rest',
+            label: { ar: 'مشي / هرولة استشفاء', en: 'Recovery Pace' },
+            cue: { ar: 'استعد للدرجة التالية', en: 'Get ready for the next tier' },
+            sec: b.r, speed: b.rs, incline: b.ri, round: idx + 1, totalRounds: blocks.length
+          });
+        }
+      });
+      steps.push({ type: 'cooldown', label: { ar: 'تهدئة', en: 'Cool-down' }, cue: { ar: 'مشي خفيف وإطالات', en: 'Easy walk and stretch' }, sec: 240, speed: 4.0, incline: 0 });
+      return steps;
+    }
+
+    function buildTabata() {
+      const steps = [
+        { type: 'warmup', label: { ar: 'إحماء سريع', en: 'Quick Warm-up' }, cue: { ar: 'مشي ثم هرولة خفيفة', en: 'Walk into a light jog' }, sec: 240, speed: 6.5, incline: 2 }
+      ];
+      for (let set = 1; set <= 2; set++) {
+        for (let r = 1; r <= 8; r++) {
+          steps.push({
+            type: 'work',
+            label: { ar: `تاباتا ${set} — انطلق!`, en: `Tabata ${set} — Go!` },
+            cue: { ar: 'أقصى سرعة مع ميل قوي', en: 'Top speed + incline push' },
+            sec: 20, speed: 12.0, incline: 5, round: r, totalRounds: 8
+          });
+          if (r < 8) {
+            steps.push({
+              type: 'rest',
+              label: { ar: 'وقوف/راحة جانبية', en: 'Side-rail Rest' },
+              cue: { ar: 'تنفس بعمق قبل الجولة التالية', en: 'Deep breath before next sprint' },
+              sec: 10, speed: 0, incline: 5, round: r, totalRounds: 8
+            });
+          }
+        }
+        if (set === 1) {
+          steps.push({
+            type: 'rest',
+            label: { ar: 'راحة بين المجموعتين', en: 'Set Recovery' },
+            cue: { ar: 'مشي مريح وشرب رشفة ماء', en: 'Easy walk and sip water' },
+            sec: 150, speed: 4.5, incline: 1
+          });
+        }
+      }
+      steps.push({ type: 'cooldown', label: { ar: 'تهدئة', en: 'Cool-down' }, cue: { ar: 'أبطئ السرعة حتى تتوقف بهدوء', en: 'Slow down smoothly to a stop' }, sec: 240, speed: 4.0, incline: 0 });
+      return steps;
+    }
+
+    const DEFAULT_MODES = [
+      {
+        id: 'hiit-sprints',
+        name: { ar: 'سبرنتات HIIT القصوى (T12)', en: 'Max HIIT Sprints (T12)' },
+        desc: { ar: '10 جولات على أقصى سرعة للجهاز (12 كم/س) مع ميل 4% لتعويض السرعة ورفع الحرق واللياقة.', en: '10 rounds at T12 top speed (12 km/h) with 4% incline for maximum HIIT intensity.' },
+        levelKey: 'advanced',
+        category: 'advanced',
+        steps: buildIntervals(5, 10, 30, 12.0, 4, 60, 5.0, 1, 4, { ar: 'سبرنت سريع', en: 'Fast Sprint' }, { ar: 'مشي استشفاء', en: 'Recovery Walk' })
+      },
+      {
+        id: 'hill-sprints',
+        name: { ar: 'صعود المرتفعات القوي (T12)', en: 'Power Hill Sprints (T12)' },
+        desc: { ar: '8 جولات صعود بميل 12% وسرعة 9.5 كم/س — قاسية على الأرجل والنفس وآمنة على المفاصل.', en: '8 steep climbs at 12% incline and 9.5 km/h — brutal cardio with lower joint impact.' },
+        levelKey: 'advanced',
+        category: 'incline',
+        steps: buildIntervals(5, 8, 45, 9.5, 12, 75, 4.5, 2, 4, { ar: 'صعود قوي', en: 'Hill Climb' }, { ar: 'مشي مستوٍ', en: 'Flat Walk' })
+      },
+      {
+        id: 'pyramid',
+        name: { ar: 'الفواصل الهرمية (Pyramid)', en: 'Pyramid Intervals' },
+        desc: { ar: 'تصاعد من 30 حتى 90 ثانية (سرعة 10–12 كم/س + ميل 4–6%) ثم نزول تدريجي.', en: 'Climb 30s to 90s (10–12 km/h + 4–6% incline), then descend back down.' },
+        levelKey: 'advanced',
+        category: 'advanced',
+        steps: buildPyramid()
+      },
+      {
+        id: 'tabata',
+        name: { ar: 'تاباتا التريد ميل (20/10)', en: 'Treadmill Tabata (20/10)' },
+        desc: { ar: 'مجموعتان × 8 جولات: 20 ثانية على 12 كم/س مع ميل 5% و10 ثوانٍ راحة على الجوانب.', en: '2 sets × 8 rounds: 20s at 12 km/h & 5% incline, 10s side-rail rest.' },
+        levelKey: 'advanced',
+        category: 'advanced',
+        steps: buildTabata()
+      },
+      {
+        id: 'incline-burn',
+        name: { ar: 'حرق الدهون بالميل (12-3-30)', en: 'Incline Fat Burn (12-3-30)' },
+        desc: { ar: 'الوصفة الأصلية: ميل 12% وسرعة 4.8 كم/س (3 ميل/ساعة) لمدة 30 دقيقة مع إحماء وتهدئة.', en: 'Classic 12-3-30: 12% incline at 4.8 km/h (3 mph) for 30 min incl. warm-up & cool-down.' },
+        levelKey: 'intermediate',
+        category: 'incline',
+        steps: [
+          { type: 'warmup', label: { ar: 'إحماء تدريجي', en: 'Warm-up' }, cue: { ar: 'ارفع الميل تدريجياً', en: 'Raise incline gradually' }, sec: 120, speed: 4.0, incline: 4 },
+          { type: 'work', label: { ar: 'مشي بميل مرتفع', en: 'Steep Walk' }, cue: { ar: 'بدون التمسك بالمقابض إن أمكن', en: 'Hands free if comfortable' }, sec: 1560, speed: 4.8, incline: 12, round: 1, totalRounds: 1 },
+          { type: 'cooldown', label: { ar: 'تهدئة وإبطاء', en: 'Cool-down' }, cue: { ar: 'خفّض الميل للـ 0%', en: 'Lower incline to 0%' }, sec: 120, speed: 3.5, incline: 0 }
+        ]
+      },
+      {
+        id: 'max-15-climb',
+        name: { ar: 'تحدي القمة (ميل 15% تلقائي)', en: 'Summit Challenge (15% Auto)' },
+        desc: { ar: '6 جولات تستغل أقصى ميل في جهازك (15%) بالتناوب بين المشي القوي والصعود السريع لحرق جنوني.', en: '6 rounds pushing your T12 to max 15% auto incline for intense glute & cardio burn.' },
+        levelKey: 'advanced',
+        category: 'incline',
+        steps: buildIntervals(4, 6, 60, 6.2, 15, 60, 4.2, 5, 3, { ar: 'صعود 15% أقصى ميل', en: 'Max 15% Climb' }, { ar: 'مشي استشفاء 5%', en: '5% Recovery Walk' })
+      }
+    ];
+
+    // ======= STATE =======
+    let customModes = JSON.parse(localStorage.getItem('treadmill_custom_modes') || '[]');
+    let historyLog = JSON.parse(localStorage.getItem('treadmill_history') || '[]');
+    let currentView = 'modes';
+    let activeFilter = 'all';
+    let selectedMode = null;
+    let speedOffset = 0;
+    let soundEnabled = true;
+    let voiceEnabled = true;
+
+    let runtimeSteps = [];
+    let currentStepIdx = 0;
+    let stepRemaining = 0;
+    let totalElapsed = 0;
+    let totalDuration = 0;
+    let isPaused = false;
+    let timerId = null;
+    let wakeLock = null;
+    let audioCtx = null;
+
+    // ======= LANGUAGE =======
+    function toggleLang() {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      localStorage.setItem('treadmill_lang', lang);
+      applyLang();
+    }
+
+    function applyLang() {
+      const isAr = lang === 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      document.getElementById('btn-lang').textContent = isAr ? 'EN' : 'عربي';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+
+      const nameInput = document.getElementById('c-name');
+      if (!nameInput.value || nameInput.value === I18N.ar.defaultCustomName || nameInput.value === I18N.en.defaultCustomName) {
+        nameInput.value = t('defaultCustomName');
+      }
+
+      updateSoundBtn();
+      updateVoiceToggleUI();
+      updatePauseBtn();
+
+      if (currentView === 'modes') renderModes();
+      else if (currentView === 'preview') renderPreview();
+      else if (currentView === 'workout') {
+        document.getElementById('workout-mode-name').textContent = pick(selectedMode?.name);
+        renderWorkoutFrame(false);
+      } else if (currentView === 'builder') updateBuilderSummary();
+      else if (currentView === 'history') renderHistory();
+      else if (currentView === 'complete' && selectedMode) {
+        document.getElementById('complete-mode-name').textContent = pick(selectedMode.name);
+      }
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      updateVoiceToggleUI();
+    }
+
+    function updateVoiceToggleUI() {
+      const btn = document.getElementById('toggle-voice-btn');
+      const thumb = document.getElementById('toggle-voice-thumb');
+      btn.setAttribute('aria-pressed', String(voiceEnabled));
+      btn.style.background = voiceEnabled ? 'var(--primary)' : 'var(--secondary)';
+      const shift = lang === 'ar' ? '-20px' : '20px';
+      thumb.style.transform = voiceEnabled ? `translateX(${shift})` : 'translateX(0)';
+    }
+
+    // ======= AUDIO & VOICE =======
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function beep(freq = 880, duration = 0.14, type = 'sine', gainVal = 0.18) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch {}
+    }
+
+    function playTransitionSound(stepType) {
+      if (stepType === 'work') {
+        beep(660, 0.1, 'triangle', 0.2);
+        setTimeout(() => beep(880, 0.12, 'triangle', 0.22), 110);
+        setTimeout(() => beep(1174, 0.22, 'triangle', 0.24), 230);
+      } else if (stepType === 'rest') {
+        beep(620, 0.16, 'sine', 0.18);
+        setTimeout(() => beep(440, 0.24, 'sine', 0.18), 160);
+      } else if (stepType === 'complete') {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'triangle', 0.2), i * 130));
+      } else {
+        beep(580, 0.18, 'sine', 0.16);
+      }
+      if (navigator.vibrate) {
+        navigator.vibrate(stepType === 'work' ? [120, 60, 120] : [100]);
+      }
+    }
+
+    function speakCue(text) {
+      if (!soundEnabled || !voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      updateSoundBtn();
+      if (soundEnabled) beep(740, 0.1, 'sine', 0.12);
+    }
+
+    function updateSoundBtn() {
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (soundEnabled) {
+        icon.innerHTML = '<svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        label.textContent = t('soundOn');
+      } else {
+        icon.innerHTML = '<svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        label.textContent = t('soundOff');
+      }
+    }
+
+    // ======= WAKE LOCK =======
+    async function requestWakeLock() {
+      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+    }
+    function releaseWakeLock() {
+      try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch {}
+    }
+
+    // ======= HELPERS =======
+    function fmtTime(sec) {
+      sec = Math.max(0, Math.round(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getAllModes() { return [...customModes, ...DEFAULT_MODES]; }
+    function getAdjustedSpeed(rawSpeed) {
+      if (rawSpeed <= 0) return 0;
+      return Math.min(12.0, Math.max(0.8, Number((rawSpeed + speedOffset).toFixed(1))));
+    }
+    function modeStats(steps) {
+      return {
+        totalSec: steps.reduce((a, s) => a + s.sec, 0),
+        peakSpeed: Math.max(...steps.map(s => s.speed)),
+        peakIncline: Math.max(...steps.map(s => s.incline))
+      };
+    }
+    function getLevelLabel(m) {
+      if (m.isCustom) return t('levelCustom');
+      if (m.levelKey === 'advanced' || m.level === 'متقدم') return t('levelAdvanced');
+      return t('levelIntermediate');
+    }
+    function getLevelStyle(m) {
+      if (m.levelKey === 'advanced' || m.level === 'متقدم') return 'background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error);';
+      if (m.isCustom) return 'background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);';
+      return 'background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning);';
+    }
+    function phaseMeta(type) {
+      if (type === 'work') return { bg: 'bg-[var(--error)]', text: 'text-white', stroke: 'var(--error)' };
+      if (type === 'rest') return { bg: 'bg-[var(--success)]', text: 'text-white', stroke: 'var(--success)' };
+      if (type === 'warmup') return { bg: 'bg-[var(--warning)]', text: 'text-white', stroke: 'var(--warning)' };
+      return { bg: 'bg-[var(--primary)]', text: 'text-[var(--primary-foreground)]', stroke: 'var(--primary)' };
+    }
+    function renderMiniChart(containerEl, steps) {
+      const maxS = Math.max(10, ...steps.map(s => Math.max(s.speed, s.incline)));
+      const bars = steps.slice(0, 32);
+      containerEl.innerHTML = bars.map(s => {
+        const h = Math.max(14, Math.round((Math.max(s.speed, s.incline * 1.1) / maxS) * 100));
+        const color = s.type === 'work' ? 'var(--error)' : s.type === 'rest' ? 'var(--success)' : s.type === 'warmup' ? 'var(--warning)' : 'var(--primary)';
+        return `<div class="flex-1 rounded-t-sm transition-all" style="height:${h}%; background:${color}; opacity:${s.type === 'work' ? 0.95 : 0.6}"></div>`;
+      }).join('');
+    }
+
+    // ======= NAVIGATION =======
+    function showView(name) {
+      currentView = name;
+      ['modes', 'preview', 'workout', 'complete', 'builder', 'history'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+      });
+      document.getElementById('bottom-nav').classList.toggle('hidden', name === 'workout');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === name || (name === 'preview' && btn.dataset.nav === 'modes');
+        btn.classList.toggle('text-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+
+      if (name === 'modes') renderModes();
+      if (name === 'history') renderHistory();
+      if (name === 'builder') updateBuilderSummary();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // ======= MODES VIEW =======
+    function setFilter(f) { activeFilter = f; renderModes(); }
+
+    function renderStats() {
+      document.getElementById('stat-workouts').textContent = historyLog.length;
+      document.getElementById('stat-minutes').textContent = Math.round(historyLog.reduce((a, h) => a + h.sec, 0) / 60);
+      document.getElementById('stat-distance').textContent = historyLog.reduce((a, h) => a + h.distKm, 0).toFixed(1);
+    }
+
+    function renderModes() {
+      renderStats();
+      document.querySelectorAll('.filter-chip').forEach(chip => {
+        const isActive = chip.dataset.filter === activeFilter;
+        chip.className = `filter-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+          isActive
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'
+        }`;
+      });
+
+      const list = getAllModes().filter(m => {
+        if (activeFilter === 'all') return true;
+        if (activeFilter === 'custom') return m.isCustom;
+        return m.category === activeFilter;
+      });
+
+      const container = document.getElementById('modes-list');
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-2">
+            <div class="text-sm font-bold">${t('emptyCustomTitle')}</div>
+            <p class="text-xs text-[var(--muted-foreground)]">${t('emptyCustomDesc')}</p>
+            <button onclick="showView('builder')" class="mt-1 px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${t('createModeBtn')}</button>
+          </div>`;
+        return;
+      }
+
+      const alignClass = lang === 'ar' ? 'text-right' : 'text-left';
+      container.innerHTML = list.map(m => {
+        const st = modeStats(m.steps);
+        const mins = Math.round(st.totalSec / 60);
+        return `
+          <button onclick="openPreview('${m.id}')" class="w-full ${alignClass} bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 hover:border-[var(--primary)] transition active:scale-[0.99]">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold mb-1" style="${getLevelStyle(m)}">${getLevelLabel(m)}</span>
+                <h3 class="text-base font-bold leading-snug">${pick(m.name)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">${pick(m.desc)}</p>
+              </div>
+              <svg class="w-5 h-5 text-[var(--muted-foreground)] shrink-0 mt-1 flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+            <div id="mini-${m.id}" class="h-8 flex items-end gap-0.5 bg-[var(--content)] rounded-lg p-1.5 border border-[var(--border)]"></div>
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular-nums pt-0.5">
+              <span>${t('duration')}: <strong class="text-[var(--foreground)]">${mins} ${t('minUnit')}</strong></span>
+              <span>${t('speedShort')}: <strong class="text-[var(--foreground)]" dir="ltr">${st.peakSpeed} km/h</strong></span>
+              <span>${t('inclineShort')}: <strong class="text-[var(--foreground)]" dir="ltr">${st.peakIncline}%</strong></span>
+            </div>
+          </button>`;
+      }).join('');
+
+      list.forEach(m => {
+        const el = document.getElementById(`mini-${m.id}`);
+        if (el) renderMiniChart(el, m.steps);
+      });
+    }
+
+    // ======= PREVIEW =======
+    function openPreview(id) {
+      selectedMode = getAllModes().find(m => m.id === id);
+      if (!selectedMode) return;
+      speedOffset = 0;
+      renderPreview();
+      showView('preview');
+    }
+    function adjustSpeedOffset(delta) {
+      speedOffset = Math.max(-4, Math.min(4, Number((speedOffset + delta).toFixed(1))));
+      renderPreview();
+    }
+    function resetSpeedOffset() { speedOffset = 0; renderPreview(); }
+
+    function renderPreview() {
+      const m = selectedMode;
+      if (!m) return;
+      const adjusted = m.steps.map(s => ({ ...s, speed: getAdjustedSpeed(s.speed) }));
+      const st = modeStats(adjusted);
+
+      document.getElementById('preview-title').textContent = pick(m.name);
+      document.getElementById('preview-desc').textContent = pick(m.desc);
+      const badge = document.getElementById('preview-badge');
+      badge.textContent = getLevelLabel(m);
+      badge.style.cssText = getLevelStyle(m);
+      document.getElementById('preview-delete-btn').classList.toggle('hidden', !m.isCustom);
+
+      document.getElementById('preview-duration').textContent = fmtTime(st.totalSec);
+      document.getElementById('preview-peak-speed').textContent = `${st.peakSpeed} km/h`;
+      document.getElementById('preview-peak-incline').textContent = `${st.peakIncline}%`;
+      document.getElementById('speed-offset-display').textContent = `${speedOffset > 0 ? '+' : ''}${speedOffset.toFixed(1)} km/h`;
+
+      renderMiniChart(document.getElementById('preview-chart'), adjusted);
+      document.getElementById('preview-steps-count').textContent = t('stepsCount', adjusted.length);
+      document.getElementById('preview-steps').innerHTML = adjusted.map(s => {
+        const pm = phaseMeta(s.type);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${pm.stroke}"></span>
+              <span class="font-semibold truncate">${pick(s.label)}</span>
+            </div>
+            <div class="flex items-center gap-2.5 tabular-nums shrink-0" dir="ltr">
+              <span class="font-bold">${s.speed > 0 ? s.speed + ' km/h' : t('stand')}</span>
+              <span class="text-[var(--muted-foreground)]">${s.incline}%</span>
+              <span class="text-[var(--muted-foreground)] w-10 text-right">${fmtTime(s.sec)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function deleteCurrentCustomMode() {
+      if (!selectedMode || !selectedMode.isCustom) return;
+      customModes = customModes.filter(m => m.id !== selectedMode.id);
+      localStorage.setItem('treadmill_custom_modes', JSON.stringify(customModes));
+      selectedMode = null;
+      showView('modes');
+    }
+
+    // ======= ACTIVE WORKOUT =======
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 88;
+
+    function startWorkout() {
+      if (!selectedMode) return;
+      ensureAudio();
+      requestWakeLock();
+
+      runtimeSteps = selectedMode.steps.map(s => ({ ...s, speed: getAdjustedSpeed(s.speed) }));
+      totalDuration = runtimeSteps.reduce((a, s) => a + s.sec, 0);
+      currentStepIdx = 0;
+      totalElapsed = 0;
+      isPaused = false;
+      stepRemaining = runtimeSteps[0].sec;
+
+      document.getElementById('workout-mode-name').textContent = pick(selectedMode.name);
+      showView('workout');
+      updatePauseBtn();
+      renderWorkoutFrame(true);
+
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(tick, 1000);
+    }
+
+    function tick() {
+      if (isPaused) return;
+      stepRemaining -= 1;
+      totalElapsed += 1;
+
+      if (stepRemaining > 0 && stepRemaining <= 3) {
+        beep(stepRemaining === 1 ? 920 : 640, 0.09, 'sine', 0.16);
+      }
+
+      if (stepRemaining <= 0) {
+        if (currentStepIdx < runtimeSteps.length - 1) {
+          currentStepIdx += 1;
+          stepRemaining = runtimeSteps[currentStepIdx].sec;
+          renderWorkoutFrame(true);
+        } else {
+          finishWorkout(true);
+          return;
+        }
+      } else {
+        renderWorkoutFrame(false);
+      }
+    }
+
+    function renderWorkoutFrame(isNewStep) {
+      const s = runtimeSteps[currentStepIdx];
+      if (!s) return;
+      const pm = phaseMeta(s.type);
+
+      if (isNewStep) {
+        playTransitionSound(s.type);
+        const speedTxt = s.speed > 0 ? t('voiceSpeed', s.speed) : t('voiceRest');
+        const incTxt = s.incline > 0 ? t('voiceIncline', s.incline) : '';
+        speakCue(`${pick(s.label)}. ${speedTxt}${incTxt}`);
+      }
+
+      const pill = document.getElementById('phase-pill');
+      pill.textContent = pick(s.label);
+      pill.className = `px-3 py-1 rounded-full text-xs font-bold ${pm.bg} ${pm.text}`;
+
+      const roundPill = document.getElementById('round-pill');
+      if (s.round && s.totalRounds) {
+        roundPill.classList.remove('hidden');
+        roundPill.textContent = t('roundOf', s.round, s.totalRounds);
+      } else {
+        roundPill.classList.add('hidden');
+      }
+
+      document.getElementById('workout-step-badge').textContent = t('phaseOf', currentStepIdx + 1, runtimeSteps.length);
+      document.getElementById('timer-display').textContent = fmtTime(stepRemaining);
+      document.getElementById('phase-cue').textContent = pick(s.cue);
+      document.getElementById('target-speed').textContent = s.speed > 0 ? s.speed.toFixed(1) : '0.0';
+      document.getElementById('target-incline').textContent = s.incline;
+
+      const ring = document.getElementById('timer-ring');
+      ring.setAttribute('stroke', pm.stroke);
+      const frac = s.sec > 0 ? stepRemaining / s.sec : 0;
+      ring.setAttribute('stroke-dashoffset', (RING_CIRCUMFERENCE * (1 - frac)).toFixed(2));
+
+      document.getElementById('phase-card').classList.toggle('phase-pulse', s.type === 'work' && !isPaused);
+
+      const overallPct = totalDuration > 0 ? Math.min(100, (totalElapsed / totalDuration) * 100) : 0;
+      document.getElementById('workout-total-bar').style.width = `${overallPct}%`;
+      document.getElementById('workout-elapsed').textContent = fmtTime(totalElapsed);
+      document.getElementById('workout-remaining').textContent = fmtTime(Math.max(0, totalDuration - totalElapsed));
+
+      const next = runtimeSteps[currentStepIdx + 1];
+      if (next) {
+        document.getElementById('next-label').textContent = pick(next.label);
+        document.getElementById('next-meta').textContent = `${next.speed > 0 ? next.speed + ' km/h' : t('stand')} · ${next.incline}% · ${fmtTime(next.sec)}`;
+      } else {
+        document.getElementById('next-label').textContent = t('finishNext');
+        document.getElementById('next-meta').textContent = t('lastStep');
+      }
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      updatePauseBtn();
+      document.getElementById('phase-card').classList.toggle('phase-pulse', !isPaused && runtimeSteps[currentStepIdx]?.type === 'work');
+      if (!isPaused) beep(700, 0.08, 'sine', 0.14);
+    }
+
+    function updatePauseBtn() {
+      const icon = document.getElementById('pause-icon');
+      const label = document.getElementById('pause-label');
+      if (isPaused) {
+        icon.innerHTML = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        label.textContent = t('resumeBtn');
+      } else {
+        icon.innerHTML = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+        label.textContent = t('pauseBtn');
+      }
+    }
+
+    function nextStep() {
+      if (currentStepIdx < runtimeSteps.length - 1) {
+        totalElapsed += stepRemaining;
+        currentStepIdx += 1;
+        stepRemaining = runtimeSteps[currentStepIdx].sec;
+        renderWorkoutFrame(true);
+      } else {
+        finishWorkout(true);
+      }
+    }
+
+    function prevStep() {
+      if (currentStepIdx > 0) {
+        currentStepIdx -= 1;
+        stepRemaining = runtimeSteps[currentStepIdx].sec;
+        totalElapsed = runtimeSteps.slice(0, currentStepIdx).reduce((a, s) => a + s.sec, 0);
+        renderWorkoutFrame(true);
+      } else {
+        stepRemaining = runtimeSteps[0].sec;
+        totalElapsed = 0;
+        renderWorkoutFrame(false);
+      }
+    }
+
+    function confirmFinishEarly() { finishWorkout(false); }
+
+    function finishWorkout(completedAll) {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      releaseWakeLock();
+
+      if (totalElapsed >= 30) {
+        const avgSpeed = runtimeSteps.reduce((a, s) => a + s.speed * s.sec, 0) / Math.max(1, totalDuration);
+        const distKm = avgSpeed * (totalElapsed / 3600);
+        const kcal = Math.round(totalElapsed / 60 * 11.5);
+
+        historyLog.unshift({
+          modeName: pick(selectedMode.name),
+          dateIso: new Date().toISOString(),
+          sec: totalElapsed,
+          distKm: Number(distKm.toFixed(2)),
+          kcal
+        });
+        localStorage.setItem('treadmill_history', JSON.stringify(historyLog.slice(0, 50)));
+
+        if (completedAll) {
+          playTransitionSound('complete');
+          speakCue(t('voiceFinish'));
+          document.getElementById('complete-mode-name').textContent = pick(selectedMode.name);
+          document.getElementById('complete-time').textContent = fmtTime(totalElapsed);
+          document.getElementById('complete-dist').textContent = distKm.toFixed(2);
+          document.getElementById('complete-kcal').textContent = kcal;
+          showView('complete');
+          return;
+        }
+      }
+      showView('modes');
+    }
+
+    // ======= CUSTOM BUILDER =======
+    function updateBuilderSummary() {
+      const warmup = Math.max(0, Number(document.getElementById('c-warmup').value) || 0);
+      const cooldown = Math.max(0, Number(document.getElementById('c-cooldown').value) || 0);
+      const rounds = Math.max(1, Number(document.getElementById('c-rounds').value) || 1);
+      const workSec = Math.max(10, Number(document.getElementById('c-work-sec').value) || 30);
+      const restSec = Math.max(10, Number(document.getElementById('c-rest-sec').value) || 30);
+      const total = warmup * 60 + cooldown * 60 + rounds * workSec + Math.max(0, rounds - 1) * restSec;
+      document.getElementById('builder-total-time').textContent = `${fmtTime(total)} ${t('minUnit')}`;
+    }
+
+    function saveCustomMode(andStart) {
+      const name = (document.getElementById('c-name').value || '').trim() || t('defaultCustomName');
+      const warmup = Math.max(0, Number(document.getElementById('c-warmup').value) || 0);
+      const cooldown = Math.max(0, Number(document.getElementById('c-cooldown').value) || 0);
+      const rounds = Math.max(1, Math.min(30, Number(document.getElementById('c-rounds').value) || 1));
+      const workSec = Math.max(10, Number(document.getElementById('c-work-sec').value) || 30);
+      const workSpeed = Math.max(2, Number(document.getElementById('c-work-speed').value) || 14);
+      const workIncline = Math.max(0, Number(document.getElementById('c-work-incline').value) || 0);
+      const restSec = Math.max(10, Number(document.getElementById('c-rest-sec').value) || 60);
+      const restSpeed = Math.max(0, Number(document.getElementById('c-rest-speed').value) || 0);
+      const restIncline = Math.max(0, Number(document.getElementById('c-rest-incline').value) || 0);
+
+      const newMode = {
+        id: 'custom-' + Date.now(),
+        name,
+        desc: {
+          ar: `${rounds} جولات · ضغط ${workSec} ث (${workSpeed} km/h، ميل ${workIncline}%) / راحة ${restSec} ث`,
+          en: `${rounds} rounds · Work ${workSec}s (${workSpeed} km/h, ${workIncline}%) / Rest ${restSec}s`
+        },
+        levelKey: 'custom',
+        category: 'custom',
+        isCustom: true,
+        steps: buildIntervals(warmup, rounds, workSec, workSpeed, workIncline, restSec, restSpeed, restIncline, cooldown)
+      };
+
+      customModes.unshift(newMode);
+      localStorage.setItem('treadmill_custom_modes', JSON.stringify(customModes));
+      selectedMode = newMode;
+      speedOffset = 0;
+
+      if (andStart) startWorkout();
+      else { activeFilter = 'custom'; showView('modes'); }
+    }
+
+    // ======= HISTORY =======
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+      if (!historyLog.length) {
+        container.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-1.5">
+            <div class="text-sm font-bold">${t('emptyHistoryTitle')}</div>
+            <p class="text-xs text-[var(--muted-foreground)]">${t('emptyHistoryDesc')}</p>
+          </div>`;
+        return;
+      }
+
+      const locale = lang === 'ar' ? 'ar-SA' : 'en-US';
+      const rightAlign = lang === 'ar' ? 'text-left' : 'text-right';
+      container.innerHTML = historyLog.map(h => {
+        const dt = h.dateIso
+          ? new Date(h.dateIso).toLocaleDateString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : (h.date || '');
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">${h.modeName}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${dt}</div>
+            </div>
+            <div class="${rightAlign} shrink-0 tabular-nums">
+              <div class="text-sm font-bold" dir="ltr">${fmtTime(h.sec)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${h.distKm} ${t('kmUnit')} · ${h.kcal} ${t('kcalUnit')}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function clearHistory() {
+      if (!historyLog.length) return;
+      historyLog = [];
+      localStorage.setItem('treadmill_history', '[]');
+      renderHistory();
+      renderStats();
+    }
+
+    // ======= INIT =======
+    applyLang();
+    showView('modes');
+  </script>
+</body>
+</html>
